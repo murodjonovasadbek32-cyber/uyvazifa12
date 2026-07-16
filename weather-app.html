@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #10131f;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    width: 360px;
+    background: linear-gradient(160deg, #232a45 0%, #171b2e 100%);
+    border-radius: 24px;
+    padding: 28px 26px 32px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  h1 {
+    text-align: center;
+    color: #f5c944;
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 22px;
+    letter-spacing: 0.5px;
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  #cityInput {
+    flex: 1;
+    background: #1b2035;
+    border: 1px solid #3a4166;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+  #cityInput:focus { border-color: #f5c944; }
+  #findBtn {
+    background: #f5c944;
+    color: #1b1f33;
+    border: none;
+    border-radius: 10px;
+    padding: 0 22px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  #findBtn:hover { filter: brightness(1.08); }
+  #findBtn:active { filter: brightness(0.95); }
+
+  .status {
+    text-align: center;
+    color: #9aa0bd;
+    font-size: 14px;
+    padding: 20px 0;
+  }
+  .status.error { color: #ff8080; }
+
+  .weather-content { display: none; }
+  .location {
+    text-align: center;
+    color: #f5c944;
+    font-weight: 700;
+    font-size: 17px;
+    margin-bottom: 14px;
+  }
+  .icon-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 6px;
+  }
+  .icon-wrap svg { width: 90px; height: 90px; }
+
+  .temp {
+    text-align: center;
+    color: #fff;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    margin: 4px 0 6px;
+  }
+  .desc {
+    text-align: center;
+    color: #9aa0bd;
+    font-size: 15px;
+    margin-bottom: 22px;
+  }
+  .stats {
+    display: flex;
+    background: #1b2035;
+    border-radius: 14px;
+    padding: 16px 10px;
+    justify-content: space-around;
+  }
+  .stat { text-align: center; flex: 1; }
+  .stat-label {
+    color: #7d84a6;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .stat-value {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Weather App</h1>
+
+  <div class="search-row">
+    <input type="text" id="cityInput" placeholder="shahar nomini kiriting..." value="Tashkent">
+    <button id="findBtn">Find</button>
+  </div>
+
+  <div id="status" class="status">Shahar nomini kiriting va "Find" tugmasini bosing</div>
+
+  <div id="weatherContent" class="weather-content">
+    <div class="location" id="locationName"></div>
+    <div class="icon-wrap" id="iconWrap"></div>
+    <div class="temp" id="temp"></div>
+    <div class="desc" id="desc"></div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Namlik</div>
+        <div class="stat-value" id="humidity"></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Shamol</div>
+        <div class="stat-value" id="wind"></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">His qilinadi</div>
+        <div class="stat-value" id="feelsLike"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cityInput = document.getElementById('cityInput');
+const findBtn = document.getElementById('findBtn');
+const statusEl = document.getElementById('status');
+const weatherContent = document.getElementById('weatherContent');
+
+const apiKey = '905ab7068aa7414c800112023251402';
+
+const iconMap = {
+  "Sunny": "https://cdn-icons-png.flaticon.com/512/2108/2108730.png",
+  "Clear": "https://cdn-icons-png.flaticon.com/512/2108/2108730.png",
+  "Partly cloudy": "https://cdn-icons-png.flaticon.com/512/1163/1163661.png",
+  "Cloudy": "https://cdn-icons-png.flaticon.com/512/2242/2242879.png",
+  "Overcast": "https://cdn-icons-png.flaticon.com/512/2242/2242879.png",
+  "Mist": "https://cdn-icons-png.flaticon.com/512/4005/4005907.png",
+  "Fog": "https://cdn-icons-png.flaticon.com/512/4005/4005907.png",
+  "Freezing fog": "https://cdn-icons-png.flaticon.com/512/4005/4005907.png",
+  "Patchy rain possible": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Patchy light rain": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Light rain": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Moderate rain": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Heavy rain": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Light rain shower": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Moderate or heavy rain shower": "https://cdn-icons-png.flaticon.com/512/1163/1163657.png",
+  "Patchy snow possible": "https://cdn-icons-png.flaticon.com/512/642/642102.png",
+  "Light snow": "https://cdn-icons-png.flaticon.com/512/642/642102.png",
+  "Moderate snow": "https://cdn-icons-png.flaticon.com/512/642/642102.png",
+  "Heavy snow": "https://cdn-icons-png.flaticon.com/512/642/642102.png",
+  "Blizzard": "https://cdn-icons-png.flaticon.com/512/642/642102.png",
+  "Thundery outbreaks possible": "https://cdn-icons-png.flaticon.com/512/1959/1959241.png",
+  "Patchy light rain with thunder": "https://cdn-icons-png.flaticon.com/512/1959/1959241.png",
+  "Moderate or heavy rain with thunder": "https://cdn-icons-png.flaticon.com/512/1959/1959241.png",
+};
+
+function getIcon(conditionText) {
+  return iconMap[conditionText] || "https://cdn-icons-png.flaticon.com/512/2242/2242879.png";
+}
+
+async function fetchWeather(city) {
+  statusEl.style.display = 'block';
+  statusEl.className = 'status';
+  statusEl.textContent = 'Yuklanmoqda...';
+  weatherContent.style.display = 'none';
+
+  try {
+    const url = `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${encodeURIComponent(city)}&aqi=no`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.error) {
+      throw new Error('Shahar topilmadi');
+    }
+
+    const loc = data.location;
+    const c = data.current;
+
+    document.getElementById('locationName').textContent = `${loc.name}, ${loc.country}`;
+    document.getElementById('temp').textContent = `${Math.round(c.temp_c)}°C`;
+    document.getElementById('desc').textContent = c.condition.text;
+    document.getElementById('iconWrap').innerHTML = `<img src="${getIcon(c.condition.text)}" alt="${c.condition.text}" style="width:90px;height:90px;">`;
+    document.getElementById('humidity').textContent = `${c.humidity}%`;
+    document.getElementById('wind').textContent = `${Math.round(c.wind_kph)} km/h`;
+    document.getElementById('feelsLike').textContent = `${Math.round(c.feelslike_c)}°C`;
+
+    statusEl.style.display = 'none';
+    weatherContent.style.display = 'block';
+  } catch (err) {
+    statusEl.className = 'status error';
+    statusEl.textContent = err.message === 'Shahar topilmadi' ? 'Shahar topilmadi. Boshqa nom kiriting.' : 'Xatolik yuz berdi. Qayta urinib ko\'ring.';
+    weatherContent.style.display = 'none';
+  }
+}
+
+findBtn.addEventListener('click', () => {
+  const city = cityInput.value.trim();
+  if (city) fetchWeather(city);
+});
+
+cityInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const city = cityInput.value.trim();
+    if (city) fetchWeather(city);
+  }
+});
+
+fetchWeather('Tashkent');
+</script>
+
+</body>
+</html>
